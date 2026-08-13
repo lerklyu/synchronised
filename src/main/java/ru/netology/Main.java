@@ -18,22 +18,34 @@ public class Main {
                 int counterFrequency = calculateFrequencyRepetitions(routeToChars);
                 synchronized (sizeToFreq) {
                     sizeToFreq.put(numberRepetitions, counterFrequency);
+                    sizeToFreq.notify();
                 }
             }).start();
         }
-        Map.Entry<Integer, Integer> maxEntry = null;
-        for (Map.Entry<Integer, Integer> entry : sizeToFreq.entrySet()) {
-            if (maxEntry == null || entry.getValue() > maxEntry.getValue()) {
-                maxEntry = entry;
-            }
-        }
-        if (maxEntry != null) {
-            System.out.println("Самое частое количество повторений " + maxEntry.getKey() + " (встретилось " + maxEntry.getValue() + " раз)");
-        }
-        System.out.println("Другие размеры:");
-        for (Map.Entry<Integer, Integer> entry : sizeToFreq.entrySet()) {
-            System.out.println("-" + entry.getKey() + " (" + entry.getValue() + " раз)");
-        }
+
+        new Thread(()->{
+            while (!Thread.interrupted()) {
+            synchronized (sizeToFreq){
+                try {
+                    sizeToFreq.wait();
+                    Map.Entry<Integer, Integer> maxEntry = null;
+                    for (Map.Entry<Integer, Integer> entry : sizeToFreq.entrySet()) {
+                        if (maxEntry == null || entry.getValue() > maxEntry.getValue()) {
+                            maxEntry = entry;
+                        }
+                    }
+                    if (maxEntry != null) {
+                        System.out.println("Самое частое количество повторений " + maxEntry.getKey() + " (встретилось " + maxEntry.getValue() + " раз)");
+                    }
+                    System.out.println("Другие размеры:");
+                    for (Map.Entry<Integer, Integer> entry : sizeToFreq.entrySet()) {
+                        System.out.println("-" + entry.getKey() + " (" + entry.getValue() + " раз)");
+                    }
+                } catch (InterruptedException e) {
+                    throw new RuntimeException(e);
+                }
+            }}
+        }).start();
     }
 
     public static String generateRoute(String letters, int length) {
